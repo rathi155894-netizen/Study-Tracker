@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StudyTrack — Exam Study Tracker</title>
+<style>
+
+:root{--bg:#f5f7fb;--card:#fff;--text:#172033;--muted:#687386;--primary:#4f46e5;--primary2:#7c3aed;--line:#e6e9f0;--good:#16a34a;--warn:#d97706;--danger:#dc2626}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,Arial,sans-serif;background:var(--bg);color:var(--text)}
+header{background:linear-gradient(135deg,#312e81,#7c3aed);color:#fff;padding:28px 5vw;position:sticky;top:0;z-index:5;box-shadow:0 4px 18px #0002}
+header h1{margin:0 0 5px;font-size:28px}header p{margin:0;opacity:.85}
+nav{display:flex;gap:8px;margin-top:20px;flex-wrap:wrap}nav button{border:0;border-radius:10px;padding:10px 14px;background:#ffffff22;color:#fff;cursor:pointer;font-weight:600}nav button.active,nav button:hover{background:#fff;color:#4f46e5}
+main{max-width:1200px;margin:28px auto;padding:0 18px}.page{display:none}.page.active{display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 3px 14px #1720330a}
+.stat{font-size:30px;font-weight:800;margin:6px 0}.muted{color:var(--muted);font-size:14px}
+h2{margin:0 0 16px}h3{margin:0 0 8px}
+input,select,textarea{width:100%;padding:11px 12px;border:1px solid #d8dce6;border-radius:10px;background:#fff;font:inherit;margin:5px 0 10px}button{font:inherit}
+.btn{border:0;border-radius:10px;padding:10px 14px;background:var(--primary);color:#fff;cursor:pointer;font-weight:650}.btn.secondary{background:#eef0ff;color:#4338ca}.btn.danger{background:#fee2e2;color:#b91c1c}.btn.small{padding:7px 10px;font-size:13px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.row .btn{flex:0 0 auto}
+.subject{margin-top:18px}.subject-head{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#f8f9ff;padding:13px;border-radius:12px;border:1px solid var(--line)}
+.chapter{margin:10px 0 0 14px;border-left:3px solid #c7d2fe;padding:10px 0 10px 14px}.chapter-head{display:flex;justify-content:space-between;gap:8px;align-items:center}.task{display:flex;align-items:center;gap:9px;padding:7px 0}.task input{width:auto;margin:0}.progress{height:9px;background:#e9edf5;border-radius:99px;overflow:hidden}.progress>i{display:block;height:100%;background:linear-gradient(90deg,#4f46e5,#a855f7);width:0}
+.pill{display:inline-block;padding:4px 8px;border-radius:99px;background:#eef2ff;color:#4338ca;font-size:12px;font-weight:700}.notice{padding:12px;border-radius:12px;background:#fff7ed;color:#9a3412;margin:12px 0}
+.activity{max-height:420px;overflow:auto}.activity-item{padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}.empty{text-align:center;color:var(--muted);padding:30px}
+footer{text-align:center;color:var(--muted);padding:30px}
+@media(max-width:650px){header{position:relative}header h1{font-size:23px}.row{display:block}.row .btn{width:100%;margin-top:4px}}
+
+:root{--bg:#f5f7fb;--card:#fff;--text:#172033;--muted:#687386;--primary:#4f46e5;--primary2:#7c3aed;--line:#e6e9f0;--good:#16a34a;--warn:#d97706;--danger:#dc2626}
+.badge{display:inline-block;padding:4px 8px;border-radius:999px;font-size:12px;font-weight:700;margin-left:5px}
+.easy{background:#dcfce7;color:#166534} .medium{background:#fef3c7;color:#92400e} .hard{background:#fee2e2;color:#991b1b}
+.exam-card{border-left:4px solid var(--primary);margin-bottom:12px}
+.chapter-select{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line)}
+.chapter-select input{width:auto;margin:3px 0 0}
+.chapter-select label{flex:1}
+.small-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.metric{font-size:22px;font-weight:800}
+.priority{border-left:4px solid var(--danger);padding:10px 12px;background:#fff7f7;border-radius:10px;margin:8px 0}
+.ontrack{border-left:4px solid var(--good);padding:10px 12px;background:#f0fdf4;border-radius:10px;margin:8px 0}
+.subject-head .btn{flex:0 0 auto}
+.task-controls{display:flex;gap:6px;align-items:center;margin-top:7px}
+.task-controls input{margin:0}
+.task-done{text-decoration:line-through;color:#8a94a6}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="appTitle">StudyTrack</h1>
+  <p id="profileLine">Exam-focused study dashboard.</p>
+  <nav>
+    <button class="active" data-page="dashboard">Dashboard</button>
+    <button data-page="exams">Exams</button>
+    <button data-page="planner">Planner</button>
+    <button data-page="analysis">Analysis</button>
+    <button data-page="pyq">CBSE PYQ Portal</button>
+    <button data-page="settings">Profile</button>
+  </nav>
+</header>
+
+<main>
+<section id="dashboard" class="page active">
+  <div id="dashboardContent"></div>
+</section>
+
+<section id="exams" class="page">
+  <div class="card">
+    <h2>Create Exam</h2>
+    <div class="row">
+      <input id="examName" placeholder="Exam name, e.g. Half-Yearly">
+      <input id="examDate" type="date">
+      <button class="btn" onclick="addExam()">+ Create Exam</button>
+    </div>
+    <p class="muted">After creating an exam, select exactly which syllabus chapters are coming in it.</p>
+  </div>
+  <div id="examContent" style="margin-top:16px"></div>
+</section>
+
+<section id="planner" class="page">
+  <div class="card">
+    <h2>Study Planner</h2>
+    <p class="muted">Your default syllabus is already loaded. Select chapters for exams from the Exams page, then manage their tasks here.</p>
+    <div id="plannerContent"></div>
+  </div>
+</section>
+
+<section id="analysis" class="page">
+  <div class="card"><h2>Full Analysis</h2><div id="analysisContent"></div></div>
+</section>
+
+<section id="pyq" class="page">
+  <div class="card">
+    <h2>CBSE PYQ Question Paper Portal</h2>
+    <p class="muted">Use these official CBSE pages to find previous-year question papers and examination material.</p>
+    <div class="grid">
+      <div class="card"><h3>CBSE Academic</h3><p class="muted">Official CBSE academic resources and examination material.</p><a class="btn" target="_blank" href="https://cbseacademic.nic.in/">Open CBSE Academic</a></div>
+      <div class="card"><h3>CBSE Main Website</h3><p class="muted">Official CBSE website for notices and examination resources.</p><a class="btn" target="_blank" href="https://www.cbse.gov.in/">Open CBSE</a></div>
+    </div>
+    <div class="notice">Tip: Select your class, subject and year on the official portal to find question papers.</div>
+  </div>
+</section>
+
+<section id="settings" class="page">
+  <div class="card">
+    <h2>Student Profile</h2>
+    <label>Name</label><input id="profileName" placeholder="Your name">
+    <label>Class</label><input id="profileClass" placeholder="e.g. Class 12">
+    <button class="btn" onclick="saveProfile()">Save Profile</button>
+    <button class="btn danger" onclick="resetAll()">Reset All Data</button>
+    <p class="muted">Everything is saved in your browser using local storage. No GitHub account is required.</p>
+  </div>
+</section>
+</main>
+<footer>StudyTrack • Your data stays in this browser</footer>
+
+<script>
+const KEY='studytrack_exam_v2';
+
+const syllabus={
+  "Physics":[
+    "Electric Charges and Fields","Electrostatic Potential and Capacitance","Current Electricity",
+    "Moving Charges and Magnetism","Magnetism and Matter","Electromagnetic Induction","Alternating Current",
+    "Electromagnetic Waves","Ray Optics and Optical Instruments","Wave Optics",
+    "Dual Nature of Radiation and Matter","Atoms","Nuclei","Semiconductor Electronics"
+  ],
+  "Chemistry":[
+    "Solutions","Electrochemistry","Chemical Kinetics","The d- and f-Block Elements",
+    "Coordination Compounds","Haloalkanes and Haloarenes","Alcohols, Phenols, and Ethers",
+    "Aldehydes, Ketones, and Carboxylic Acids","Amines","Biomolecules"
+  ],
+  "Mathematics":[
+    "Relations and Functions","Inverse Trigonometric Functions","Matrices","Determinants",
+    "Continuity and Differentiability","Application of Derivatives","Integrals","Application of Integrals",
+    "Differential Equations","Vector Algebra","Three-Dimensional Geometry","Linear Programming","Probability"
+  ],
+  "Computer Science":[
+    "Functions","Exception Handling in Python","File Handling in Python","Stack","Queue","Sorting",
+    "Searching","Understanding Data","Database Concepts","Structured Query Language","Computer Networks",
+    "Data Communication","Security Aspects","Project Based Learning"
+  ]
+};
+
+const defaultTasks=["Study / Lectures","Make / revise notes","Practice questions","PYQs","Revision","Chapter test"];
+
+let state=JSON.parse(localStorage.getItem(KEY)||'null');
+if(!state){
+  state={profile:{name:'',className:'Class 12'}, exams:[], chapters:{}, activity:[]};
+  Object.entries(syllabus).forEach(([sub,chs])=>chs.forEach(ch=>state.chapters[sub+'::'+ch]={subject:sub,name:ch,selected:false,difficulty:'medium',tasks:defaultTasks.map(x=>({name:x,done:false}))}));
+  localStorage.setItem(KEY,JSON.stringify(state));
+} else {
+  // Upgrade old/incomplete records without deleting user data.
+  state.exams=state.exams||[]; state.chapters=state.chapters||{}; state.activity=state.activity||[];
+  Object.entries(syllabus).forEach(([sub,chs])=>chs.forEach(ch=>{
+    const k=sub+'::'+ch;
+    if(!state.chapters[k]) state.chapters[k]={subject:sub,name:ch,selected:false,difficulty:'medium',tasks:defaultTasks.map(x=>({name:x,done:false}))};
+  }));
+}
+
+function save(){localStorage.setItem(KEY,JSON.stringify(state));render();}
+function esc(s){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]))}
+function log(text){state.activity.unshift({text,time:new Date().toLocaleString()});state.activity=state.activity.slice(0,50)}
+function key(sub,ch){return sub+'::'+ch}
+function daysLeft(date){return Math.ceil((new Date(date+'T23:59:59')-new Date())/86400000)}
+function examProgress(exam){
+  let selected=0,done=0,tasks=0;
+  exam.chapters.forEach(k=>{const c=state.chapters[k];if(c){selected++;const ts=c.tasks.length;tasks+=ts;done+=c.tasks.filter(t=>t.done).length;}});
+  return {selected,done,tasks,pct:tasks?Math.round(done/tasks*100):0};
+}
+
+function addExam(){
+  const n=document.getElementById('examName').value.trim(), d=document.getElementById('examDate').value;
+  if(!n||!d){alert('Enter both an exam name and date.');return}
+  state.exams.push({id:Date.now(),name:n,date:d,chapters:[]});
+  log('Created exam: '+n); document.getElementById('examName').value=''; document.getElementById('examDate').value=''; save();
+}
+function deleteExam(i){if(confirm('Delete this exam?')){log('Deleted exam: '+state.exams[i].name);state.exams.splice(i,1);save()}}
+function toggleExamChapter(ei,k,checked){
+  const e=state.exams[ei];
+  if(checked){if(!e.chapters.includes(k))e.chapters.push(k);state.chapters[k].selected=true}
+  else e.chapters=e.chapters.filter(x=>x!==k);
+  log((checked?'Added to ':'Removed from ')+e.name+': '+state.chapters[k].name); save();
+}
+function setDifficulty(k,v){state.chapters[k].difficulty=v;log('Set difficulty: '+state.chapters[k].name+' → '+v);save()}
+function addTask(k){
+  const n=prompt('Enter task for this chapter:'); if(!n||!n.trim())return;
+  state.chapters[k].tasks.push({name:n.trim(),done:false});log('Added task: '+n.trim()+' → '+state.chapters[k].name);save();
+}
+function toggleTask(k,i,checked){state.chapters[k].tasks[i].done=checked;save()}
+function deleteTask(k,i){state.chapters[k].tasks.splice(i,1);save()}
+
+function renderDashboard(){
+  const exams=state.exams.slice().sort((a,b)=>new Date(a.date)-new Date(b.date));
+  let upcoming=exams.filter(e=>daysLeft(e.date)>=0);
+  let html='';
+  if(!upcoming.length) html+='<div class="card"><h2>Welcome to StudyTrack</h2><p class="muted">Create your first exam and select its chapters. The dashboard will then track your deadline and preparation automatically.</p><button class="btn" onclick="showPage(\'exams\')">Set Up an Exam</button></div>';
+  upcoming.slice(0,3).forEach(e=>{
+    const p=examProgress(e),dl=daysLeft(e.date);
+    const status=dl<=3?'🔴 Only '+dl+' day'+(dl===1?'':'s')+' left — prioritize unfinished work!':dl<=7?'🟠 '+dl+' days left — focus on important unfinished chapters.':p.pct>=70?'🟢 You are on track. Keep going!':'🟡 '+dl+' days left — keep building your preparation.';
+    html+=`<div class="card exam-card"><div class="row"><div><h2 style="margin-bottom:5px">${esc(e.name)}</h2><div class="muted">${new Date(e.date+'T00:00:00').toLocaleDateString()} • ${dl} day${dl===1?'':'s'} remaining</div></div><span class="pill">${p.selected} chapters</span></div><div class="${dl<=7?'priority':'ontrack'}">${status}</div><div class="progress"><i style="width:${p.pct}%"></i></div><p class="muted">${p.pct}% task completion • ${p.done} of ${p.tasks} tasks done</p></div>`;
+  });
+  let selected=Object.values(state.chapters).filter(c=>c.selected).length;
+  let completed=Object.values(state.chapters).filter(c=>c.selected && c.tasks.length && c.tasks.every(t=>t.done)).length;
+  html+=`<div class="grid"><div class="card"><div class="muted">Selected Chapters</div><div class="metric">${selected}</div></div><div class="card"><div class="muted">Completed Chapters</div><div class="metric">${completed}</div></div><div class="card"><div class="muted">Exams</div><div class="metric">${state.exams.length}</div></div></div>`;
+  document.getElementById('dashboardContent').innerHTML=html;
+}
+
+function renderExams(){
+  let html='';
+  state.exams.forEach((e,ei)=>{
+    const p=examProgress(e),dl=daysLeft(e.date);
+    html+=`<div class="card exam-card"><div class="row"><div><h2>${esc(e.name)}</h2><p class="muted">${new Date(e.date+'T00:00:00').toLocaleDateString()} • ${dl<0?'Exam passed':dl+' days left'}</p></div><button class="btn danger small" onclick="deleteExam(${ei})">Delete Exam</button></div>`;
+    html+=`<div class="small-grid"><div><div class="muted">Selected chapters</div><strong>${p.selected}</strong></div><div><div class="muted">Preparation</div><strong>${p.pct}%</strong></div><div><div class="muted">Tasks done</div><strong>${p.done}/${p.tasks}</strong></div></div><hr style="border:0;border-top:1px solid var(--line);margin:16px 0"><h3>Select Exam Syllabus</h3>`;
+    Object.entries(syllabus).forEach(([sub,chs])=>{
+      html+=`<div class="subject"><div class="subject-head"><strong>${sub}</strong><span class="pill">${chs.filter(ch=>e.chapters.includes(key(sub,ch))).length}/${chs.length}</span></div>`;
+      chs.forEach(ch=>{
+        const k=key(sub,ch),c=state.chapters[k],checked=e.chapters.includes(k);
+        html+=`<div class="chapter-select"><input type="checkbox" ${checked?'checked':''} onchange="toggleExamChapter(${ei},'${esc(k).replace(/'/g,"\\'")}',this.checked)"><label><strong>${esc(ch)}</strong><span class="badge ${c.difficulty}">${c.difficulty}</span></label><select style="max-width:120px;margin:0" onchange="setDifficulty('${esc(k).replace(/'/g,"\\'")}',this.value)"><option value="easy" ${c.difficulty==='easy'?'selected':''}>Easy</option><option value="medium" ${c.difficulty==='medium'?'selected':''}>Medium</option><option value="hard" ${c.difficulty==='hard'?'selected':''}>Hard</option></select></div>`;
+      });
+      html+='</div>';
+    });
+    html+='</div>';
+  });
+  if(!state.exams.length) html='<div class="card empty">No exams yet. Create one above.</div>';
+  document.getElementById('examContent').innerHTML=html;
+}
+
+function renderPlanner(){
+  let html='';
+  Object.entries(syllabus).forEach(([sub,chs])=>{
+    const selected=chs.map(ch=>state.chapters[key(sub,ch)]).filter(c=>c.selected);
+    if(!selected.length)return;
+    html+=`<div class="subject"><div class="subject-head"><strong>${sub}</strong><span class="pill">${selected.length} selected</span></div>`;
+    selected.forEach(c=>{
+      const k=key(sub,c.name),done=c.tasks.filter(t=>t.done).length,pct=c.tasks.length?Math.round(done/c.tasks.length*100):0;
+      html+=`<div class="chapter"><div class="chapter-head"><div><strong>${esc(c.name)}</strong><span class="badge ${c.difficulty}">${c.difficulty}</span><div class="muted">${done}/${c.tasks.length} tasks • ${pct}%</div></div><button class="btn secondary small" onclick="addTask('${esc(k).replace(/'/g,"\\'")}')">+ Task</button></div><div class="progress" style="margin:8px 0"><i style="width:${pct}%"></i></div>`;
+      c.tasks.forEach((t,ti)=>html+=`<div class="task"><input type="checkbox" ${t.done?'checked':''} onchange="toggleTask('${esc(k).replace(/'/g,"\\'")}',${ti},this.checked)"><span class="${t.done?'task-done':''}">${esc(t.name)}</span><button class="btn danger small" onclick="deleteTask('${esc(k).replace(/'/g,"\\'")}',${ti})">×</button></div>`);
+      html+='</div>';
+    });
+    html+='</div>';
+  });
+  document.getElementById('plannerContent').innerHTML=html||'<div class="empty">No chapters have been selected for an exam yet. Go to Exams and select them.</div>';
+}
+
+function renderAnalysis(){
+  let all=Object.values(state.chapters).filter(c=>c.selected), tasks=0,done=0;
+  all.forEach(c=>{tasks+=c.tasks.length;done+=c.tasks.filter(t=>t.done).length});
+  let overall=tasks?Math.round(done/tasks*100):0;
+  let out=`<div class="card"><h3>Selected Syllabus</h3><div class="stat">${overall}%</div><div class="progress"><i style="width:${overall}%"></i></div><p class="muted">${done} of ${tasks} tasks completed across ${all.length} selected chapters.</p></div>`;
+  out+='<div class="grid" style="margin-top:16px">';
+  Object.entries(syllabus).forEach(([sub,chs])=>{
+    const arr=chs.map(ch=>state.chapters[key(sub,ch)]).filter(c=>c.selected);
+    let t=0,d=0;arr.forEach(c=>{t+=c.tasks.length;d+=c.tasks.filter(x=>x.done).length});
+    let p=t?Math.round(d/t*100):0;
+    out+=`<div class="card"><h3>${sub}</h3><p class="muted">${arr.length} selected chapters</p><div class="progress"><i style="width:${p}%"></i></div><p><strong>${p}%</strong> • ${d}/${t} tasks</p></div>`;
+  });
+  out+='</div>';
+  let attention=all.filter(c=>c.difficulty==='hard' && !(c.tasks.length && c.tasks.every(t=>t.done))).sort((a,b)=>{
+    const pa=a.tasks.length?a.tasks.filter(t=>t.done).length/a.tasks.length:0, pb=b.tasks.length?b.tasks.filter(t=>t.done).length/b.tasks.length:0; return pa-pb;
+  });
+  out+='<div class="card" style="margin-top:16px"><h3>⚠️ Attention Required</h3>';
+  if(attention.length) attention.slice(0,10).forEach(c=>{const d=c.tasks.filter(t=>t.done).length,p=c.tasks.length?Math.round(d/c.tasks.length*100):0;out+=`<div class="priority"><strong>${esc(c.name)}</strong> <span class="badge hard">Hard</span><div class="muted">${c.subject} • ${p}% complete</div></div>`})
+  else out+='<div class="ontrack">No unfinished hard chapters. Great!</div>';
+  out+='</div>';
+  out+='<div class="card" style="margin-top:16px"><h3>Exam Readiness</h3>';
+  state.exams.forEach(e=>{const p=examProgress(e),dl=daysLeft(e.date);out+=`<div style="margin:12px 0"><strong>${esc(e.name)}</strong><div class="muted">${dl} days remaining • ${p.selected} chapters • ${p.pct}% tasks complete</div><div class="progress"><i style="width:${p.pct}%"></i></div></div>`})
+  if(!state.exams.length)out+='<div class="empty">Create an exam to see deadline-based readiness.</div>';
+  out+='</div>';
+  document.getElementById('analysisContent').innerHTML=out;
+}
+
+function renderProfile(){
+  document.getElementById('profileName').value=state.profile.name||'';
+  document.getElementById('profileClass').value=state.profile.className||'Class 12';
+  document.getElementById('appTitle').textContent=state.profile.name?state.profile.name+"'s StudyTrack":'StudyTrack';
+  document.getElementById('profileLine').textContent=(state.profile.className||'Class 12')+' • Exam Study Dashboard';
+}
+function saveProfile(){state.profile.name=document.getElementById('profileName').value.trim();state.profile.className=document.getElementById('profileClass').value.trim();log('Updated student profile');save()}
+function resetAll(){if(confirm('This will permanently clear all tracker data from this browser. Continue?')){localStorage.removeItem(KEY);location.reload()}}
+function showPage(name){
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===name));
+  document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===name));
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>showPage(b.dataset.page));
+function render(){renderProfile();renderDashboard();renderExams();renderPlanner();renderAnalysis()}
+render();
+</script>
+</body>
+</html>
